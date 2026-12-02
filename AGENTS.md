@@ -27,7 +27,7 @@ The curated wiki of <TEAM-NAME>: synthesized, team-oriented knowledge, derived f
   wiki/ways-of-working/            how the team works: processes, roles, agreements, principles
   wiki/lint/                       monthly lint reports
   wiki/archive/                    superseded documents, kept for reference
-  schema/                          page templates and conventions
+  schema/                          page templates, structure.json and CHANGELOG.md
   .agents/skills/                  available skills; some with a *.py helper (see below)
   pyproject.toml, .python-version  uv environment for those helpers (stdlib only, no dependencies)
 ```
@@ -35,7 +35,7 @@ The curated wiki of <TEAM-NAME>: synthesized, team-oriented knowledge, derived f
 `../inbox/` is a plain folder, not a git repository. There is nothing to fetch, merge or push. This is deliberate: raw material and draft pages are personal and stay on the contributor's machine. The only git operations in this system are on this repo, at the final `share` step.
 
 **Skill helper scripts**
-Some skills have a stdlib-only Python script next to their `SKILL.md` (`lint/check_structure.py`, `setup-structure/setup_structure.py`, `onboard-contributor/onboard_contributor.py`) that does the mechanical part of the skill: checks, creating files. Run them with `uv run .agents/skills/<skill>/<script>.py ...` (see the `SKILL.md` for the exact arguments). On first use `uv` sets up Python and a `.venv`. The `SKILL.md` says which parts remain with the agent: judgment, human confirmation, git commits.
+Some skills have a stdlib-only Python script next to their `SKILL.md` (`lint/check_structure.py`, `setup-structure/setup_structure.py`, `onboard-contributor/onboard_contributor.py`, `record-agreements/record_agreements.py`, `transcribe-audio/transcribe.py`) that does the mechanical part of the skill: checks, creating files. Run them with `uv run .agents/skills/<skill>/<script>.py ...` (see the `SKILL.md` for the exact arguments). On first use `uv` sets up Python and a `.venv`. The `SKILL.md` says which parts remain with the agent: judgment, human confirmation, git commits.
 
 ## Content flow
 
@@ -59,6 +59,7 @@ The wiki only receives content that a contributor has explicitly approved. Stagi
 - Contributor names appear only in the frontmatter (`contributed-by:`), never in the page text. This is not optional.
 - Sources appear in the frontmatter (`sources:`) as paths relative to `../inbox/`, for example `raw/2026-07-29-topic.md`.
 - Use the templates in `schema/` for new pages. Do not invent frontmatter fields.
+- Templates carry a `template-versie` field; copy it into new pages. `schema/CHANGELOG.md` records what changed per version. Pages without the field count as version 1. When you change a template, raise its version and add a row to the changelog.
 - Do not rewrite existing page texts in their entirety. Prefer adding sections or updating specific fields.
 
 **Log**
@@ -84,8 +85,10 @@ When a user asks a question that can be answered from the wiki (about cases, dec
 
 - `.agents/skills/setup-structure/` — adapt the wiki's folder structure to the team (content types, templates, index); once at setup, afterwards only by the curator
 - `.agents/skills/ingest-note/` — process inbox files into draft pages in staging (local, `../inbox/`)
+- `.agents/skills/transcribe-audio/` — transcribe audio/video (also hour-long meetings) from `../inbox/raw/` to a cleaned transcript plus structured summary; called by `ingest-note`
 - `.agents/skills/share/` — promote reviewed staging pages to the wiki repo and push for review by the curator
-- `.agents/skills/lint/` — monthly health check: structural (broken links, orphan pages, schema, index) and semantic (contradictions, outdated claims)
+- `.agents/skills/lint/` — monthly health check: structural (broken links, orphan pages, schema, index, template versions) and semantic (contradictions, outdated claims)
 - `.agents/skills/onboard-contributor/` — onboard a new contributor: create the inbox folder and generate a personal clipper template
 - `.agents/skills/answer-from-wiki/` — answer questions based on the wiki
 - `.agents/skills/update-wiki/` — sync the wiki with main and show what is new
+- `.agents/skills/record-agreements/` — walk the team through its working agreements and record what has been decided in `wiki/ways-of-working/team-agreements.md` (via staging and share); reports consequences for skills and AGENTS.md to the curator

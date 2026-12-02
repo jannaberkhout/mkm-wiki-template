@@ -97,7 +97,7 @@ uv run .agents/skills/setup-structure/setup_structure.py apply
 
 `apply` does the following:
 - creates `wiki/<key>/` and a `README.md` per type;
-- generates `schema/<template>` for types whose file does not exist yet;
+- generates `schema/<template>` for types whose file does not exist yet (with `template-versie: 1`; add the template to the table in `schema/CHANGELOG.md`);
 - refreshes the folder lists in `AGENTS.md` and `README.md`;
 - recreates `wiki/index.md` if it has no rows yet.
 
