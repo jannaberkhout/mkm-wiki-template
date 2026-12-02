@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural lint checks (S1-S6) for the team wiki. See SKILL.md for the
+"""Structural lint checks (S1-S7) for the team wiki. See SKILL.md for the
 full check definitions and severities. Run from the repo root:
 
     uv run .agents/skills/lint/check_structure.py
@@ -235,6 +235,61 @@ def check_s6(files):
     return conflicts
 
 
+TEMPLATE_DIR = "schema"
+
+
+def current_template_versions():
+    """Read `template-versie` from each schema/*.md template named in
+    structure.json. Returns {template file name: int}. Templates without the
+    field are left out."""
+    versions = {}
+    for t in TYPES:
+        name = t.get("template")
+        path = os.path.join(TEMPLATE_DIR, name) if name else None
+        if not path or not os.path.isfile(path):
+            continue
+        m = re.search(r"^template-versie:[ \t]*(\d+)", read(path), re.MULTILINE)
+        if m:
+            versions[name] = int(m.group(1))
+    return versions
+
+
+def template_for(path):
+    """Which template (file name) a wiki page was made from, or None."""
+    parts = path.split(os.sep)
+    if len(parts) < 3 or parts[0] != WIKI:
+        return None
+    for t in TYPES:
+        if t["key"] != parts[1] or not t.get("template"):
+            continue
+        if t["layout"] == "folder":
+            return t["template"] if len(parts) == 4 and parts[3] == "index.md" else None
+        return t["template"] if len(parts) == 3 else None
+    return None
+
+
+def check_s7(files):
+    """Pages whose `template-versie` is behind their template's. A missing
+    field counts as version 1 (pages from before versioning)."""
+    current = current_template_versions()
+    behind = []  # (file, template, page_version, current_version)
+    for f in files:
+        if is_readme(f):
+            continue
+        tpl = template_for(f)
+        if tpl is None or tpl not in current:
+            continue
+        fm_text, _ = frontmatter(read(f))
+        raw = fm_field(fm_text, "template-versie")
+        try:
+            page_version = int(raw) if raw else 1
+        except ValueError:
+            page_version = 1
+        if page_version < current[tpl]:
+            behind.append((f, tpl, page_version, current[tpl]))
+    return behind
+
+
 def main():
     if not os.path.isdir(WIKI):
         print(f"error: run from repo root (no {WIKI}/ found here)", file=sys.stderr)
@@ -246,6 +301,7 @@ def main():
     s3_violations = check_s3(files)
     s4_findings, s5_findings = check_s4_s5(files)
     s6_conflicts = check_s6(files)
+    s7_behind = check_s7(files)
 
     print(f"Scanned {len(files)} .md files under {WIKI}/\n")
 
@@ -288,6 +344,13 @@ def main():
     if s6_conflicts:
         for f in s6_conflicts:
             print(f"  {f}")
+    else:
+        print("  none")
+
+    print("\n== S7 Outdated template version (warning) ==")
+    if s7_behind:
+        for f, tpl, pv, cv in s7_behind:
+            print(f"  {f} -- {tpl} version {pv}, current {cv} (see schema/CHANGELOG.md)")
     else:
         print("  none")
 

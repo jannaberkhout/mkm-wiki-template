@@ -49,11 +49,42 @@ Wait for the contributor's answer before continuing.
 
 For each approved staging page:
 
-1. Copy from `../inbox/staging/<path>` to `wiki/<path>` in the wiki repo.
-2. If a wiki page already exists at that path, merge the new content into it and do not overwrite. Add new sections and update the `date-updated` field.
+1. If `wiki/<path>` does not exist: copy `../inbox/staging/<path>` to it. Continue with step 3.
+2. If `wiki/<path>` already exists: merge using the algorithm in step 2a. Never overwrite.
 3. Remove the file from `../inbox/staging/`.
 
 Do not change staging files that have not been approved.
+
+### 2a. Merge into an existing wiki page
+
+Compare the staging page (S) with the existing wiki page (W). W leads: text never disappears from W, and text from S never disappears silently.
+
+1. **Split** S and W on `##` headings (sections). Text before the first `##` is the introduction and counts as a section. Compare headings normalized (lowercase, without punctuation and numbering).
+2. **Per section of S:**
+   - **Heading not in W:** add the whole section, at the place of its neighbour in S (after the section that preceded it in S), or at the end if there is none.
+   - **Heading in W and the content is equal** (after normalizing whitespace): skip.
+   - **Heading in W and S adds to it:** copy the paragraphs, items or rows that are in S but not in W into W, at the place where they are in S. S does not have to contain W: a staging page is often an excerpt, and what is only in W stays untouched. This only applies to items that contradict nothing in W; those go to the conflict block below. It also applies to tables: compare rows on the first column; a new key is a new row.
+   - **Heading in W and S contradicts W** (same topic or key, different content, for example a different number, date, decision or status): merge both into a conflict block and leave W's text in place:
+
+     ```
+     > **Conflict:** two sources differ.
+     > - Existing wiki text: <W text>
+     > - New source (<sources path of S>): <S text>
+     ```
+
+     Set `status: conflict` in the frontmatter and report it in the summary (step 8).
+   - **Section of W not in S:** leave untouched. Absence in S is not a deletion.
+3. **Paragraphs without a clear contradiction** (same section, different wording of the same content): treat as an addition, not a conflict. When in doubt, choose the conflict block: a needless conflict costs the curator a minute, a silently lost fact costs more.
+4. **Frontmatter:**
+   - `sources`, `contributed-by`, `aliases`, `tags`: union of W and S, without duplicates, keeping W's order.
+   - `date-created`: stays W's. `date-updated`: today's date.
+   - `template-versie`: stays W's. A page is only on a newer template version once it has been migrated (see `schema/CHANGELOG.md`), not because text was added.
+   - `status` and other state fields: stay W's, unless S records a decision (see step 3); then the follow-through there applies. If a state field differs and that is not because of a decision: conflict block at the top of the body plus `status: conflict`. Exception: if the field in S has the template's initial value (for example `draft`), that is a default rather than the source's position; keep W's value without a conflict.
+   - All other fields: W's value, unless it is empty; then S's.
+5. **Names:** names belong only in `contributed-by`. If S has a name in its body, do not copy it and report it in the summary.
+6. **Check before you continue:** every paragraph of W is still in the result, and every paragraph of S is in it or in a conflict block. When in doubt, show `git diff wiki/<path>`: with a correct merge the diff contains only added lines, the updated frontmatter, and conflict blocks (which replace the disputed line, with the original text inside).
+
+If a page puts more than half of W's sections in conflict as a whole, it is probably another source about another topic: stop for that page and ask the contributor whether it should become a new page.
 
 ### 3. Update wiki/index.md
 
@@ -145,5 +176,5 @@ If conflict pages were found, remind the curator to resolve them before merging.
 ## Edge cases
 
 - **No staging files found:** tell the contributor and stop. There is nothing to share.
-- **Merge conflict with an existing wiki page:** write both versions in the page under a `> **Conflict:**` block, set `status: conflict` in the frontmatter and flag it in the summary for the curator.
+- **Content conflict with an existing wiki page:** see step 2a (conflict block, `status: conflict`, report it in the summary).
 - **The CLI (`glab`/`gh`) returns an authentication error:** the contributor's session has expired or was never set up. Have the contributor log in themselves in their own terminal (never paste a token in the chat) and retry step 6.

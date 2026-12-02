@@ -23,7 +23,7 @@ A structured report with findings by severity. Save it as `wiki/lint/YYYY-MM-DD-
 
 Run all checks below in order. Collect all findings before writing the report.
 
-**The structural checks (S1-S6) are automated.** Run `uv run .agents/skills/lint/check_structure.py` from the repo root and use the output directly. Do not re-derive S1-S6 by reading files by hand: that costs tokens for no gain. Apart from stdlib Python 3, the script has no dependencies. If the output looks wrong, fix the script instead of falling back to manual checking.
+**The structural checks (S1-S7) are automated.** Run `uv run .agents/skills/lint/check_structure.py` from the repo root and use the output directly. Do not re-derive S1-S7 by reading files by hand: that costs tokens for no gain. Apart from stdlib Python 3, the script has no dependencies. If the output looks wrong, fix the script instead of falling back to manual checking.
 
 **Content types:** the terms project, project folder and decision in this skill are the types from the default template. This team's actual types are in `schema/structure.json`; read "project" as a `layout: folder` type with `in_index: true` and "decision" as the individual documents (`layout: file`). The script already does this automatically.
 
@@ -75,6 +75,14 @@ Severity: **warning** — the index should always show the current page status.
 Find all `.md` files under `wiki/` with `status: conflict` in the frontmatter. Show them as pages the curator must resolve.
 
 Severity: **blocker** — conflict pages must never reach main unresolved.
+
+#### S7 — Outdated template version
+
+Every template in `schema/` has `template-versie` in its frontmatter; `schema/CHANGELOG.md` describes per version what changed and whether migration is needed. Compare `template-versie` of every page with that of its template (the `template` field of its type in `schema/structure.json`). A page without the field counts as version 1. Report pages that are behind.
+
+For every finding, read in the changelog whether the change requires migration. If not (only an optional field or section was added), it is at most advice, not a warning.
+
+Severity: **warning** — a page on an old version may lack fields that skills and checks expect.
 
 ---
 
@@ -141,6 +149,9 @@ tags: [lint]
 
 ### [S3] Schema violations
 - `wiki/decisions/2026-07-29-llm-wiki-start-pilot.md` — field `date` empty
+
+### [S7] Outdated template version
+- `wiki/projects/llm-wiki/index.md` — project-template version 1, current 2 (see schema/CHANGELOG.md)
 
 ### [S4] Index inconsistency
 - `wiki/projects/new-project/index.md` — not in wiki/index.md

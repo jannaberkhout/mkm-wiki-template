@@ -93,7 +93,7 @@ def main():
         src = os.path.join(obsidian_templates, "inbox-note.md")
         if not os.path.isfile(src):
             fail(f"{src} not found")
-        write_file(inbox_note_path, open(src, encoding="utf-8").read(), dry_run)
+        write_file(inbox_note_path, open(src, encoding="utf-8").read().replace("CONTRIBUTOR_NAME", name), dry_run)
 
     # --- step 2: obsidian settings (always overwritten, local-only, machine-local) ---
     print("\n== Step 2: Obsidian settings (local, not committed) ==")
